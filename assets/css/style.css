@@ -365,6 +365,8 @@ html[data-theme="dark"] { --callout-note: #8aa0ff; --callout-tip: #6cc191; --cal
   body { font-size: 16px; }
   .wrap { padding-left: var(--gutter-sm); padding-right: var(--gutter-sm); }
   .nav-search { display: none; }
+  /* 360에서도 메뉴 다섯 개가 밀지 않고 다 보이게: 사이 18, 로고 뒤 20, 끝 여백 없음(GitHub는 알약이 안 됨) */
+  .nav-links { gap: 18px; padding-right: 0; margin-left: -2px; }
 }
 
 /* 손가락: 메뉴 누르는 높이 44 이상, 테마 버튼 40 */
