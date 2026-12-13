@@ -50,17 +50,17 @@
         <span class="brand-name">{{ site.title }}</span>
       </a>
       <nav class="nav-links">
-        <div class="nav-search">
-          <input id="nav-search" class="nav-search-input" type="search" placeholder="검색" autocomplete="off" aria-label="글 검색" role="combobox" aria-expanded="false" aria-controls="nav-search-results" aria-autocomplete="list">
-          <svg class="nav-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.2-4.2"></path></svg>
-          <div id="nav-search-results" class="search-dropdown" hidden></div>
-        </div>
         <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} class="active"{% endif %}>글</a>
         <a href="{{ '/categories/' | relative_url }}"{% if page.url contains '/categories' %} class="active"{% endif %}>카테고리</a>
         <a href="{{ '/tags/' | relative_url }}"{% if page.url contains '/tags' %} class="active"{% endif %}>태그</a>
         <a href="{{ '/about/' | relative_url }}"{% if page.url contains '/about' %} class="active"{% endif %}>소개</a>
         <a class="ext" href="https://github.com/{{ site.github_username }}">GitHub</a>
       </nav>
+      <div class="nav-search">
+        <input id="nav-search" class="nav-search-input" type="search" placeholder="검색" autocomplete="off" aria-label="글 검색" role="combobox" aria-expanded="false" aria-controls="nav-search-results" aria-autocomplete="list">
+        <svg class="nav-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.2-4.2"></path></svg>
+        <div id="nav-search-results" class="search-dropdown" hidden></div>
+      </div>
       <button id="theme-toggle" type="button" aria-label="라이트/다크 모드 전환" title="라이트/다크 전환">
         <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
         <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
