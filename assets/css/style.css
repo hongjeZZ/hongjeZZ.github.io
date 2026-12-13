@@ -211,7 +211,7 @@ main.wrap { padding-bottom: 72px; flex: 1 0 auto; width: 100%; }
 .post-meta .dot { color: var(--border); }
 .post-date { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--faint); }
 
-.post-content { font-size: 15px; line-height: 1.62; }
+.post-content { font-size: 15px; line-height: 1.62; overflow-wrap: break-word; }   /* 끊을 곳 없는 긴 주소가 좁은 폭에서 쪽을 밀지 않게. pre·표는 상자 안에서 그대로 민다 */
 .post-content > *:first-child { margin-top: 0; }
 .post-content h2 { font-family: var(--font-serif); font-weight: 600; font-size: 18px; letter-spacing: -0.3px; line-height: 1.4; margin: 2.4em 0 0.5em; }
 .post-content h2::before { content: ''; display: block; width: 24px; height: 2px; background: var(--accent); margin-bottom: 11px; }
