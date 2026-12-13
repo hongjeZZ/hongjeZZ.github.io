@@ -99,21 +99,15 @@ body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.wrap { max-width: var(--wrap-read); margin: 0 auto; padding: 0 var(--gutter); }
-/* 포스트: 본문은 헤더·카테고리·태그와 동일 폭(.wrap 콘텐츠)을 그대로 채운다. 목차는 본문 폭
-   '밖' 좌측 여백에 absolute로 띄우고, 안쪽 #toc-mount를 sticky 처리해 스크롤을 따라오게 한다.
-   부모 .post-toc가 top:30~bottom:0으로 본문 높이만큼 늘어나 sticky 이동 공간을 확보한다.
-   좌측 여백이 부족한 화면(<1280px)에서는 목차를 숨긴다(본문 폭은 항상 헤더와 일치). */
-.post { position: relative; padding-top: 30px; }
-.post-main { width: 100%; }
-.post-toc { display: none; }
-@media (min-width: 1280px) {
-  .post-toc { display: block; position: absolute; top: 30px; bottom: 0; left: -186px; width: 160px; }
-  .post-toc #toc-mount { display: block; position: sticky; top: 26px; max-height: calc(100vh - 52px); overflow-y: auto; }
-}
-/* 넓은 화면에선 목차를 좌측으로 약 30% 더 넓게 (좁은 화면은 위 160px 유지 → 회귀 없음) */
-@media (min-width: 1400px) {
-  .post-toc { left: -260px; width: 240px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+/* 포스트: 바깥 틀(.wrap) 안을 본문 칸 + 오른쪽 목차 칸으로 나눈다. 목차가 없는 글도 칸은 그대로 두어 본문 자리가 같다.
+   1024 미만은 한 칸(본문만), 목차는 숨긴다. */
+.post { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 36px; align-items: start; }
+.post-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.post-toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; min-width: 0; }
+@media (max-width: 1023px) {
+  .post { grid-template-columns: minmax(0, 1fr); }
+  .post-toc { display: none; }
 }
 
 /* ── header / nav ── */
@@ -122,8 +116,8 @@ body {
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
 .brand-mark { color: var(--accent); flex-shrink: 0; }
 .brand-name { font-size: var(--fs-md); font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
-/* 메뉴는 로고 뒤 왼쪽, 넘치면 줄바꿈 대신 메뉴 줄만 옆으로 민다. 안쪽 여백은 알약·밑줄·손가락 여백이 잘리지 않게 두고 바깥으로 당겨 자리는 그대로 */
-.nav-links { display: flex; align-items: center; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 12px 10px; margin: -12px auto -12px 6px; }
+/* 메뉴는 로고 뒤 왼쪽(로고 끝에서 첫 메뉴 글자까지 44, 600 이하 20), 넘치면 줄바꿈 대신 메뉴 줄만 옆으로 민다. 안쪽 여백은 알약·밑줄·손가락 여백이 잘리지 않게 두고 바깥으로 당겨 자리는 그대로 */
+.nav-links { display: flex; align-items: center; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 12px 10px; margin: -12px auto -12px 22px; }
 .nav-links::-webkit-scrollbar { display: none; }
 .nav-links a { flex-shrink: 0; }
 .nav-links a { position: relative; font-size: var(--fs-md); color: var(--muted); text-decoration: none; transition: color 0.15s ease; }
@@ -147,8 +141,8 @@ html[data-theme="light"] .icon-sun { display: none; }
 html[data-theme="dark"] .icon-moon { display: none; }
 
 /* flex 컬럼(sticky footer)에서 main이 가로 auto 마진 탓에 내용폭으로 줄어드는 것을 막음:
-   width:100% 명시 → max-width(900)까지 채우고 auto 마진으로 중앙정렬 (헤더와 동일 폭) */
-main.wrap { padding-bottom: 72px; flex: 1 0 auto; width: 100%; }
+   width:100% 명시 → max-width(1100)까지 채우고 auto 마진으로 중앙정렬 (헤더와 동일 폭) */
+main.wrap { padding-top: 30px; padding-bottom: 72px; flex: 1 0 auto; width: 100%; }
 .site-footer { flex-shrink: 0; }
 
 /* ── nav search ── */
@@ -167,7 +161,8 @@ main.wrap { padding-bottom: 72px; flex: 1 0 auto; width: 100%; }
 .sd-empty { padding: 12px; font-size: 13px; color: var(--muted); }
 
 /* ── entries (year-grouped list) ── */
-.entries { margin-top: 14px; }
+.entries { margin-top: 0; }
+.year-head:first-child { margin-top: 0; }
 .year-head { display: flex; align-items: baseline; gap: 14px; margin: 28px 0 5px; }
 .year-num { font-family: var(--font-serif); font-weight: 600; font-size: var(--fs-lg); letter-spacing: -0.5px; color: var(--text); font-variant-numeric: tabular-nums; }
 .year-num.past { color: var(--faint); }
@@ -332,10 +327,9 @@ html[data-theme="dark"] { --callout-note: #8aa0ff; --callout-tip: #6cc191; --cal
 .comments-title { font-family: var(--font-serif); font-weight: 600; font-size: 17px; letter-spacing: -0.3px; margin: 0 0 16px; }
 
 /* ── pages ── */
-.page { margin-top: 22px; }
 
 /* ── tags page (cloud + filter) ── */
-.tag-cloud { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0 26px; }
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 26px; }
 .tag-chip { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--link); background: transparent; border: 1px solid var(--border); border-radius: var(--r-pill); padding: 3px 11px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
 .tag-chip:hover { border-color: var(--accent); }
 .tag-chip.active { background: var(--link); color: var(--bg); border-color: var(--link); }
@@ -364,6 +358,7 @@ html[data-theme="dark"] { --callout-note: #8aa0ff; --callout-tip: #6cc191; --cal
 @media (max-width: 600px) {
   body { font-size: 16px; }
   .wrap { padding-left: var(--gutter-sm); padding-right: var(--gutter-sm); }
+  main.wrap { padding-top: 22px; }
   .nav-search { display: none; }
   /* 360에서도 메뉴 다섯 개가 밀지 않고 다 보이게: 사이 18, 로고 뒤 20, 끝 여백 없음(GitHub는 알약이 안 됨) */
   .nav-links { gap: 18px; padding-right: 0; margin-left: -2px; }
@@ -384,7 +379,7 @@ html[data-theme="dark"] { --callout-note: #8aa0ff; --callout-tip: #6cc191; --cal
    tags page — interactive keyword cloud
    ════════════════════════════════════════════════ */
 /* 키워드 칩: 전부 동일 크기(빈도별 폰트 스케일링 제거) */
-.tag-cloud--cloud { align-items: baseline; gap: 9px 10px; margin: 22px 0 26px; line-height: 1.5; }
+.tag-cloud--cloud { align-items: baseline; gap: 9px 10px; margin: 0 0 26px; line-height: 1.5; }
 .tag-chip--cloud { line-height: 1.4; }
 .tag-chip--cloud .tag-chip-count { font-size: 0.8em; }
 
@@ -399,7 +394,7 @@ html[data-theme="dark"] { --callout-note: #8aa0ff; --callout-tip: #6cc191; --cal
    categories page — 계층 폴더 트리. 글 행은 사이트 공통 .entry 컴포넌트를 그대로 재사용해
    홈·태그 페이지와 글 간격·폰트·hover를 통일한다. 폴더 헤더(sans·굵게)만 카테고리 고유 디자인.
    ════════════════════════════════════════════════ */
-.cat-tree { margin-top: 20px; }
+.cat-tree { margin-top: 0; }
 .cat-folder { margin: 0; }
 .cat-folder-body { margin-left: 10px; padding-left: 18px; border-left: 1px solid var(--border); }
 .cat-folder:last-child { margin-bottom: 2px; }
