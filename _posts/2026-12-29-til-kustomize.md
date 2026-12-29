@@ -60,39 +60,175 @@ Kustomize에서는 원본이 그대로 적용 가능한 YAML로 남고, 차이�
 
 <br>
 
-## 예시
+## 쓰기 전과 후
 
-서비스 하나를 base와 환경별 overlay로 나눈 구조다.
+Deployment 하나를 qa와 prod에 배포하는 경우다.
+
+<br>
+
+### 쓰기 전: 환경별로 전체를 복사
+
+```
+my-api/
+├── qa/deployment.yaml
+└── prod/deployment.yaml
+```
+
+```yaml
+# qa/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-api
+  namespace: qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-api
+  template:
+    metadata:
+      labels:
+        app: my-api
+    spec:
+      containers:
+        - name: my-api
+          image: registry.example.com/my-api:1.4.0
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+```
+
+`prod/deployment.yaml`은 같은 28줄에서 5줄만 다르다.
+
+```diff
+-  namespace: qa
++  namespace: prod
+-  replicas: 1
++  replicas: 3
+-          image: registry.example.com/my-api:1.4.0
++          image: registry.example.com/my-api:1.3.0
+-              cpu: 200m
+-              memory: 512Mi
++              cpu: "1"
++              memory: 2Gi
+```
+
+- 공통 부분(예: `readinessProbe` 경로)을 바꾸려면 두 파일을 모두 고쳐야 한다.<br>
+  한쪽을 빠뜨려도 오류가 나지 않아 환경이 어긋난 채로 남는다.
+- 두 파일만 봐서는 어느 줄이 의도한 차이이고 어느 줄이 고치다 빠뜨린 것인지 구분되지 않는다.
+- Service, Ingress, ConfigMap이 더해지고 환경이나 리전이 늘면 사본이 리소스 수 × 환경 수만큼 생긴다.
+
+<br>
+
+### 쓰기 후: 공통은 base 한 벌, 차이는 overlay
 
 ```
 my-api/
 ├── base/
-│   ├── kustomization.yaml      # deployment.yaml, service.yaml
-│   └── ...
+│   ├── kustomization.yaml
+│   └── deployment.yaml          # 공통 내용 한 벌
 └── overlays/
     ├── qa/kustomization.yaml
-    └── prod/kustomization.yaml
+    └── prod/
+        ├── kustomization.yaml
+        └── patch-deployment.yaml
 ```
 
 ```yaml
-# overlays/prod/kustomization.yaml
+# base/kustomization.yaml
 resources:
-  - ../../base             # 공통 리소스
-  - pdb.yaml               # prod에만 있는 리소스
-  - scaledobject.yaml
+  - deployment.yaml
+```
+
+```yaml
+# base/deployment.yaml — namespace와 이미지 태그를 적지 않는다
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-api
+  template:
+    metadata:
+      labels:
+        app: my-api
+    spec:
+      containers:
+        - name: my-api
+          image: my-api
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+```
+
+```yaml
+# overlays/qa/kustomization.yaml — qa의 차이 전부
+resources:
+  - ../../base
+namespace: qa
+images:
+  - name: my-api
+    newName: registry.example.com/my-api
+    newTag: 1.4.0
+```
+
+```yaml
+# overlays/prod/kustomization.yaml — prod의 차이 전부
+resources:
+  - ../../base
 namespace: prod
-patches:
-  - path: patch-deployment.yaml
+replicas:
+  - name: my-api
+    count: 3
 images:
   - name: my-api
     newName: registry.example.com/my-api
     newTag: 1.3.0
+patches:
+  - path: patch-deployment.yaml
 ```
 
-- **환경별 차이**: prod overlay에는 `pdb.yaml`과 `scaledobject.yaml`이 있고 qa에는 없다.<br>
-  차이가 overlay 파일 목록에 그대로 드러난다.
-- **patch 형식**: `patch-deployment.yaml`은 Strategic Merge Patch다.<br>
-  JSON 6902 Patch를 인라인으로 쓰고 `target`으로 이름을 골라, 리소스마다 서로 다른 env와 리소스 한도를 넣을 수도 있다.
+```yaml
+# overlays/prod/patch-deployment.yaml — 바꿀 필드만 적는 Strategic Merge Patch
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: my-api
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+```
+
+`kubectl kustomize overlays/prod`의 출력은 쓰기 전의 `prod/deployment.yaml`과 같은 내용이다(kubectl 1.36.1에 내장된 Kustomize v5.8.1로 확인).
+
+- **공통 변경**: `base/deployment.yaml` 한 곳만 고친다. `readinessProbe` 경로를 바꾸면 qa와 prod의 출력이 함께 바뀐다.
+- **환경별 차이**: overlay 파일에 모여 있어, prod가 qa와 무엇이 다른지는 overlay만 읽으면 된다.<br>
+  prod에만 필요한 리소스(PodDisruptionBudget 등)는 prod overlay의 `resources`에 파일을 더한다.
+- **환경 추가**: overlay 디렉터리 하나만 더한다.
 - **Argo CD 연결**: Application의 `source.path`가 overlay 디렉터리를 가리키게 한다.<br>
   Argo CD는 그 경로에 `kustomization.yaml`이 있으면 build 결과를 클러스터와 동기화한다.
 - **배포 방식**: 자동 sync가 켜져 있으면 overlay의 `newTag`를 올리는 커밋이 곧 배포가 된다.
